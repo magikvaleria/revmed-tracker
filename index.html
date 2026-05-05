@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RevMed / Pan-RAS Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js"></script>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  margin: 0;
+  padding: 0;
+  background: #fafafa;
+  color: #1a1a1a;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+header {
+  border-bottom: 1px solid #e5e5e5;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+}
+h1 {
+  margin: 0 0 4px 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.subtitle { color: #6b7280; font-size: 13px; }
+.meta {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #6b7280;
+}
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+.tag-fda { background: #fef3c7; color: #92400e; }
+.tag-trial { background: #dbeafe; color: #1e40af; }
+.tag-data { background: #dcfce7; color: #166534; }
+.tag-bizdev { background: #f3e8ff; color: #6b21a8; }
+.tag-catalyst { background: #fee2e2; color: #991b1b; }
+.tag-1l { background: #cffafe; color: #155e75; }
+.tag-2l { background: #ede9fe; color: #5b21b6; }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid #e5e5e5; margin-bottom: 20px; flex-wrap: wrap; }
+.tab {
+  padding: 10px 16px;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: #6b7280;
+  font-weight: 500;
+  font-size: 13px;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+}
+.tab:hover { color: #1a1a1a; }
+.tab.active { color: #1a1a1a; border-bottom-color: #1a1a1a; }
+
+.section { display: none; }
+.section.active { display: block; }
+
+.grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+.card {
+  background: white;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 16px;
+}
+.card-title {
+  font-weight: 600;
+  font-size: 13px;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin: 0 0 8px 0;
+}
+.card-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1a1a1a;
+  letter-spacing: -0.5px;
+}
+.card-sub { font-size: 12px; color: #6b7280; margin-top: 4px; }
+
+.hero {
+  background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+  color: white;
+  border-radius: 10px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.hero h2 { margin: 0 0 4px 0; font-size: 16px; font-weight: 600; opacity: 0.9; }
+.hero .stat-row { display: flex; gap: 32px; margin-top: 12px; flex-wrap: wrap; }
+.hero .big { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; }
+.hero .big-sub { font-size: 12px; opacity: 0.8; }
+
+h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 24px 0 12px 0;
+  letter-spacing: -0.2px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 13px;
+}
+th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e5e5;
+  font-weight: 600;
+  font-size: 12px;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+td {
+  padding: 12px;
+  border-bottom: 1px solid #f3f4f6;
+  vertical-align: top;
+}
+tr:last-child td { border-bottom: none; }
+
+.news-item {
+  background: white;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  display: flex;
+  gap: 14px;
+}
+.news-date {
+  flex-shrink: 0;
+  width: 70px;
+  font-size: 11px;
+  color: #6b7280;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  padding-top: 2px;
+}
+.news-content { flex: 1; }
+.news-title {
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 4px;
+  line-height: 1.4;
+}
+.news-summary { font-size: 13px; color: #4b5563; margin-bottom: 6px; }
+.news-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.news-link {
+  font-size: 12px;
+  color: #1d4ed8;
+  text-decoration: none;
+}
+.news-link:hover { text-decoration: underline; }
+
+.timeline-item {
+  display: flex;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f3f4f6;
+}
+.timeline-item:last-child { border-bottom: none; }
+.timeline-date {
+  flex-shrink: 0;
+  width: 100px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.timeline-content { flex: 1; font-size: 13px; }
+.timeline-content strong { display: block; margin-bottom: 2px; }
+
+.pipeline-row {
+  display: grid;
+  grid-template-columns: 180px 1fr 120px;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #f3f4f6;
+  align-items: center;
+  font-size: 13px;
+}
+.pipeline-row:last-child { border-bottom: none; }
+.asset-name { font-weight: 600; }
+.asset-name small { display: block; font-weight: 400; color: #6b7280; font-size: 11px; margin-top: 2px; }
+.indication { font-size: 12px; color: #4b5563; }
+
+.chart-card {
+  background: white;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+.chart-card h4 { margin: 0 0 12px 0; font-size: 14px; font-weight: 600; }
+.chart-wrap { position: relative; height: 280px; }
+
+.quote {
+  border-left: 3px solid #1e40af;
+  padding: 8px 14px;
+  background: #f0f9ff;
+  font-style: italic;
+  font-size: 13px;
+  color: #1e3a8a;
+  margin: 12px 0;
+  border-radius: 0 6px 6px 0;
+}
+
+.note {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: #78350f;
+  margin-bottom: 16px;
+}
+
+.data-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+@media (max-width: 800px) { .data-grid { grid-template-columns: 1fr; } }
+
+.data-card {
+  background: white;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.data-card-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e5e5e5;
+}
+.data-card-header h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.data-card-header .sub {
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 4px;
+}
+.data-card.line1 .data-card-header { background: #ecfeff; border-bottom-color: #a5f3fc; }
+.data-card.line2 .data-card-header { background: #f5f3ff; border-bottom-color: #ddd6fe; }
+
+.metric-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  padding: 10px 16px;
+  font-size: 13px;
+  align-items: baseline;
+  border-bottom: 1px solid #f3f4f6;
+}
+.metric-row:last-child { border-bottom: none; }
+.metric-label { color: #4b5563; }
+.metric-label small { display: block; color: #9ca3af; font-size: 11px; }
+.metric-value { font-weight: 600; font-size: 14px; text-align: right; }
+.metric-value small { display: block; color: #9ca3af; font-weight: 400; font-size: 11px; }
+
+.cohort-band {
+  background: #f9fafb;
+  padding: 8px 16px;
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #6b7280;
+  border-bottom: 1px solid #f3f4f6;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Revolution Medicines / Pan-RAS Tracker</h1>
+    <div class="subtitle">FDA designations, trial readouts &amp; upcoming catalysts across the RAS(ON) pipeline</div>
+    <div class="meta">
+      <span>Snapshot: May 5, 2026</span>
+      <span>&bull;</span>
+      <span>Sources: RevMed IR, FDA, ASCO/AACR, OncLive, BioPharma Dive, STAT</span>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h2>RASolute 302 &mdash; Phase 3 Headline (2L Metastatic PDAC, ITT)</h2>
+    <div class="stat-row">
+      <div><div class="big">13.2 mo</div><div class="big-sub">mOS daraxonrasib</div></div>
+      <div><div class="big">6.7 mo</div><div class="big-sub">mOS chemo SOC</div></div>
+      <div><div class="big">HR 0.40</div><div class="big-sub">60% reduction in risk of death</div></div>
+      <div><div class="big">p&lt;0.0001</div><div class="big-sub">All endpoints final at IA1</div></div>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="overview">Overview</button>
+    <button class="tab" data-tab="clinical">Clinical Data (1L &amp; 2L)</button>
+    <button class="tab" data-tab="pipeline">Pipeline</button>
+    <button class="tab" data-tab="fda">FDA Activity</button>
+    <button class="tab" data-tab="catalysts">Upcoming Catalysts</button>
+    <button class="tab" data-tab="news">News Feed</button>
+  </div>
+
+  <section class="section active" id="overview">
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">Lead Asset</div>
+        <div class="card-value">Daraxonrasib</div>
+        <div class="card-sub">RMC-6236 &mdash; pan-RAS(ON) multi-selective inhibitor</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Lead Indication</div>
+        <div class="card-value">2L mPDAC</div>
+        <div class="card-sub">RAS G12 mutations &mdash; Phase 3 positive</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Planned NDA</div>
+        <div class="card-value">2H 2026</div>
+        <div class="card-sub">Via Commissioner&rsquo;s National Priority Voucher (1&ndash;2 mo review)</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Active Phase 3 Trials</div>
+        <div class="card-value">2</div>
+        <div class="card-sub">RASolute 302 (2L) &check; &nbsp; RASolute 303 (1L) enrolling</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h4>RASolute 302 &mdash; Median Overall Survival (ITT, 2L mPDAC)</h4>
+      <div class="chart-wrap"><canvas id="osChart"></canvas></div>
+    </div>
+
+    <div class="quote">
+      &ldquo;It&rsquo;s here. This is a tipping point, and we&rsquo;ve tipped. And this is just the beginning.&rdquo; &mdash; PanCAN&rsquo;s Berkenblit on the first positive Phase 3 RAS inhibitor readout in pancreatic cancer.
+    </div>
+  </section>
+
+  <section class="section" id="clinical">
+    <h3 style="margin-top:0;">Daraxonrasib mPDAC Clinical Data &mdash; 1L &amp; 2L</h3>
+
+    <div class="data-grid">
+      <div class="data-card line1">
+        <div class="data-card-header">
+          <h4><span class="tag tag-1l" style="margin-right:6px;">1L</span> First-Line Metastatic PDAC</h4>
+          <div class="sub">Phase 1/2 &middot; AACR 2026 (Apr 21) &middot; data cutoff Dec 1, 2025</div>
+        </div>
+        <div class="cohort-band">Monotherapy &mdash; RMC-6236-001 (Abstract LB337)</div>
+        <div class="metric-row"><div class="metric-label">Population<small>Untreated RAS-mutant mPDAC, 300 mg QD</small></div><div class="metric-value">n = 40</div></div>
+        <div class="metric-row"><div class="metric-label">Confirmed ORR<small>RECIST v1.1, includes 1 CR</small></div><div class="metric-value">47%<small>95% CI: 31&ndash;64</small></div></div>
+        <div class="metric-row"><div class="metric-label">Disease control rate</div><div class="metric-value">92%<small>95% CI: 79&ndash;98</small></div></div>
+        <div class="metric-row"><div class="metric-label">6-mo PFS (KM estimate)</div><div class="metric-value">71%<small>95% CI: 53&ndash;83</small></div></div>
+        <div class="metric-row"><div class="metric-label">6-mo OS (KM estimate)</div><div class="metric-value">83%<small>95% CI: 67&ndash;92</small></div></div>
+        <div class="metric-row"><div class="metric-label">Median PFS / OS</div><div class="metric-value" style="color:#9ca3af;">not yet mature</div></div>
+
+        <div class="cohort-band">Combination &mdash; RMC-GI-102, +Gem/nab-Pac (Abstract LB407)</div>
+        <div class="metric-row"><div class="metric-label">Population<small>&ge;18 weeks follow-up</small></div><div class="metric-value">n = 40</div></div>
+        <div class="metric-row"><div class="metric-label">Confirmed ORR<small>includes 1 CR</small></div><div class="metric-value">58%<small>95% CI: 41&ndash;73</small></div></div>
+        <div class="metric-row"><div class="metric-label">Disease control rate</div><div class="metric-value">90%<small>95% CI: 76&ndash;97</small></div></div>
+        <div class="metric-row"><div class="metric-label">6-mo PFS (KM estimate)</div><div class="metric-value">84%<small>95% CI: 68&ndash;93</small></div></div>
+        <div class="metric-row"><div class="metric-label">6-mo OS (KM estimate)</div><div class="metric-value">90%<small>95% CI: 76&ndash;96</small></div></div>
+        <div class="metric-row"><div class="metric-label">Median PFS / OS</div><div class="metric-value" style="color:#9ca3af;">not yet mature</div></div>
+      </div>
+
+      <div class="data-card line2">
+        <div class="data-card-header">
+          <h4><span class="tag tag-2l" style="margin-right:6px;">2L</span> Previously Treated Metastatic PDAC</h4>
+          <div class="sub">Phase 3 RASolute 302 &middot; topline Apr 2026 &middot; full data ASCO Plenary May 29 &ndash; Jun 2</div>
+        </div>
+        <div class="cohort-band">Phase 3 vs Investigator&rsquo;s Choice Chemo (300 mg QD)</div>
+        <div class="metric-row"><div class="metric-label">ITT mOS &mdash; daraxonrasib</div><div class="metric-value">13.2 mo</div></div>
+        <div class="metric-row"><div class="metric-label">ITT mOS &mdash; chemotherapy SOC</div><div class="metric-value">6.7 mo</div></div>
+        <div class="metric-row"><div class="metric-label">Hazard Ratio (OS, ITT)</div><div class="metric-value">0.40<small>p &lt; 0.0001</small></div></div>
+        <div class="metric-row"><div class="metric-label">Risk reduction (death)</div><div class="metric-value">60%</div></div>
+
+        <div class="cohort-band">Subgroup: RAS G12 Mutants (primary endpoint pop.)</div>
+        <div class="metric-row"><div class="metric-label">Confirmed ORR<small>RECIST v1.1</small></div><div class="metric-value">35%</div></div>
+        <div class="metric-row"><div class="metric-label">Median PFS</div><div class="metric-value">8.5 mo<small>95% CI: 6.7&ndash;10.5</small></div></div>
+
+        <div class="cohort-band">Subgroup: Any RAS Mutation</div>
+        <div class="metric-row"><div class="metric-label">Confirmed ORR</div><div class="metric-value">29%</div></div>
+        <div class="metric-row"><div class="metric-label">Median PFS</div><div class="metric-value">8.1 mo<small>95% CI: 5.9&ndash;10.1</small></div></div>
+
+        <div class="metric-row"><div class="metric-label">Status</div><div class="metric-value" style="font-weight:500;font-size:12px;color:#166534;">All PFS/OS endpoints final at IA1</div></div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h4>Confirmed ORR Across mPDAC Cohorts</h4>
+      <div class="chart-wrap"><canvas id="orrChart"></canvas></div>
+      <div class="card-sub" style="margin-top:8px;">Historical SOC chemo benchmark in metastatic PDAC: ~30&ndash;40% ORR.</div>
+    </div>
+
+    <h3>Safety (across cohorts)</h3>
+    <div class="card">
+      <div style="font-size:13px;">
+        Daraxonrasib has been described as <strong>generally well tolerated</strong> with a <strong>manageable safety profile</strong> and <strong>no new safety signals</strong> across both the Phase 3 (2L) and the Phase 1/2 (1L mono and combo) cohorts. Detailed adverse event tables for RASolute 302 (including Grade 3+ events, dose modifications, and discontinuations) are expected at the ASCO 2026 Plenary.
+      </div>
+    </div>
+
+    <h3>What&rsquo;s still pending</h3>
+    <div class="card">
+      <div style="font-size:13px;">
+        <strong>2L (RASolute 302):</strong> Subgroup-specific OS in G12 mutants and any-RAS, mutation-by-mutation breakdowns (G12D, G12V, etc.), QoL, and full safety detail at ASCO Plenary.<br><br>
+        <strong>1L (Phase 1/2):</strong> Mature mPFS / mOS for both monotherapy and combo cohorts. Phase 3 RASolute 303 (1L mono and +chemo) has begun dosing &mdash; that&rsquo;s where the registrational 1L answer will come from.
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pipeline">
+    <h3>RAS(ON) Pipeline</h3>
+    <div class="card" style="padding:0;">
+      <div class="pipeline-row" style="background:#f9fafb;font-weight:600;font-size:11px;text-transform:uppercase;color:#6b7280;letter-spacing:0.3px;">
+        <div>Asset</div><div>Indication / Trial</div><div>Phase</div>
+      </div>
+      <div class="pipeline-row">
+        <div class="asset-name">Daraxonrasib<small>RMC-6236 &middot; pan-RAS(ON) multi-selective</small></div>
+        <div class="indication">RASolute 302 &mdash; 2L metastatic PDAC, RAS G12 (positive readout Apr 2026)</div>
+        <div><span class="tag tag-data">Phase 3 &check;</span></div>
+      </div>
+      <div class="pipeline-row">
+        <div class="asset-name">Daraxonrasib<small>RMC-6236</small></div>
+        <div class="indication">RASolute 303 &mdash; 1L metastatic PDAC, mono &amp; +chemo (enrolling)</div>
+        <div><span class="tag tag-trial">Phase 3</span></div>
+      </div>
+      <div class="pipeline-row">
+        <div class="asset-name">Daraxonrasib<small>RMC-6236</small></div>
+        <div class="indication">Phase 1/2 in NSCLC, CRC and other RAS-mutant solid tumors</div>
+        <div><span class="tag tag-trial">Phase 1/2</span></div>
+      </div>
+      <div class="pipeline-row">
+        <div class="asset-name">Zoldonrasib<small>RMC-9805 &middot; KRAS G12D-selective</small></div>
+        <div class="indication">Previously treated KRAS G12D NSCLC (post anti-PD-1/PD-L1 + platinum)</div>
+        <div><span class="tag tag-fda">Phase 1 + BTD</span></div>
+      </div>
+      <div class="pipeline-row">
+        <div class="asset-name">Zoldonrasib<small>RMC-9805</small></div>
+        <div class="indication">KRAS G12D advanced PDAC and other solid tumors (monotherapy)</div>
+        <div><span class="tag tag-trial">Phase 1</span></div>
+      </div>
+      <div class="pipeline-row">
+        <div class="asset-name">Earlier-stage RAS(ON)<small>incl. RMC-5127, RMC-0708 program</small></div>
+        <div class="indication">Allele-selective inhibitors (G12V and others) &mdash; preclinical/early</div>
+        <div><span class="tag" style="background:#f3f4f6;color:#4b5563;">Preclinical/Ph1</span></div>
+      </div>
+    </div>
+
+    <h3>Mechanism in one line</h3>
+    <div class="card">
+      <div style="font-size:13px;">
+        Tri-complex RAS(ON) inhibitors recruit cyclophilin A to form a binary complex that selectively binds and inhibits the <em>active, GTP-loaded</em> oncogenic RAS &mdash; daraxonrasib hits multiple RAS variants (pan-G12, plus G13/Q61), zoldonrasib is selective for G12D, the single most prevalent RAS mutation (~29% of all RAS-mutant cancers).
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="fda">
+    <h3>FDA Designations &amp; Actions</h3>
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Asset</th><th>Action</th><th>Indication</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Apr 30, 2026</td>
+          <td>Daraxonrasib</td>
+          <td><span class="tag tag-fda">Expanded Access</span> &ldquo;Safe to proceed&rdquo; letter</td>
+          <td>Previously treated metastatic PDAC</td>
+        </tr>
+        <tr>
+          <td>Q1 2026</td>
+          <td>Daraxonrasib</td>
+          <td><span class="tag tag-fda">Priority Voucher</span> Commissioner&rsquo;s National Priority Voucher pilot</td>
+          <td>Enables 1&ndash;2 month NDA review</td>
+        </tr>
+        <tr>
+          <td>Q1 2026</td>
+          <td>Daraxonrasib</td>
+          <td><span class="tag tag-fda">Breakthrough Therapy</span></td>
+          <td>2L metastatic PDAC w/ KRAS G12 mutations</td>
+        </tr>
+        <tr>
+          <td>2025</td>
+          <td>Daraxonrasib</td>
+          <td><span class="tag tag-fda">Orphan Drug</span></td>
+          <td>Pancreatic cancer</td>
+        </tr>
+        <tr>
+          <td>Jan 2026</td>
+          <td>Zoldonrasib</td>
+          <td><span class="tag tag-fda">Breakthrough Therapy</span> First BTD for any KRAS G12D drug in NSCLC</td>
+          <td>2L+ KRAS G12D-mutated NSCLC</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Broader RAS Landscape (selected)</h3>
+    <table>
+      <thead>
+        <tr><th>Asset / Sponsor</th><th>FDA Action</th><th>Indication</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>BBO-11818 (BridgeBio)</td>
+          <td><span class="tag tag-fda">Fast Track</span> 2026</td>
+          <td>Advanced KRAS-mutant PDAC</td>
+        </tr>
+        <tr>
+          <td>Krazati (adagrasib) + cetuximab &mdash; BMS</td>
+          <td><span class="tag tag-fda">Accelerated Approval</span> 2024</td>
+          <td>Previously treated KRAS G12C mCRC</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>FDA Guidance Notes</h3>
+    <div class="card">
+      <div style="font-size:13px;">
+        No new pan-RAS-specific guidance document has been published this cycle. The most consequential policy lever in the space is the <strong>Commissioner&rsquo;s National Priority Voucher pilot</strong>, which daraxonrasib is the marquee oncology participant in. General OCE guidance documents are catalogued at fda.gov/about-fda/oncology-center-excellence.
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="catalysts">
+    <h3>Upcoming Catalysts</h3>
+    <div class="card">
+      <div class="timeline-item">
+        <div class="timeline-date">May 29 &ndash;<br>Jun 2, 2026</div>
+        <div class="timeline-content">
+          <strong>ASCO 2026 Plenary &mdash; RASolute 302 full readout</strong>
+          Detailed Phase 3 results for daraxonrasib in 2L metastatic PDAC: subgroup analyses, mutation-specific outcomes (G12 vs broader RAS), biomarker data, safety detail, QoL. <span class="tag tag-catalyst" style="margin-left:6px;">High impact</span>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2H 2026</div>
+        <div class="timeline-content">
+          <strong>Daraxonrasib NDA submission</strong>
+          Filed under the National Priority Voucher pathway; potential 1&ndash;2 month review timeline could compress approval into late-2026 / early-2027.
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2H 2026</div>
+        <div class="timeline-content">
+          <strong>RASolute 303 enrollment progress / interim updates</strong>
+          1L metastatic PDAC &mdash; daraxonrasib monotherapy and +chemo arms.
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2026 / 2027</div>
+        <div class="timeline-content">
+          <strong>Zoldonrasib pivotal start in KRAS G12D NSCLC</strong>
+          Following BTD, expect Phase 3 initiation; AACR 2026 update showed durable responses with manageable tox.
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">Ongoing</div>
+        <div class="timeline-content">
+          <strong>Pipeline expansions</strong>
+          Earlier-stage RAS(ON) assets (additional allele-selective inhibitors, RAS-companion strategies) &mdash; watch for IND filings and Phase 1 starts.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="news">
+    <h3>Recent News (April &ndash; May 2026)</h3>
+
+    <div class="news-item">
+      <div class="news-date">May 1<br>2026</div>
+      <div class="news-content">
+        <div class="news-title">FDA permits Expanded Access Protocol for daraxonrasib in pretreated mPDAC</div>
+        <div class="news-summary">&ldquo;Safe to proceed&rdquo; letter signed Apr 30 lets RevMed offer daraxonrasib to eligible patients outside ongoing trials while NDA is prepared.</div>
+        <div class="news-meta">
+          <span class="tag tag-fda">FDA</span>
+          <a class="news-link" href="https://ir.revmed.com/news-releases/news-release-details/revolution-medicines-statement-fda-expanded-access-authorization" target="_blank" rel="noopener">RevMed statement</a>
+          <a class="news-link" href="https://www.onclive.com/view/fda-green-lights-expanded-access-protocol-for-daraxonrasib-in-pretreated-metastatic-pdac" target="_blank" rel="noopener">OncLive</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Apr 21<br>2026</div>
+      <div class="news-content">
+        <div class="news-title">AACR 2026 &mdash; Daraxonrasib 1L mPDAC: ORR 47% mono / 58% +GnP</div>
+        <div class="news-summary">Phase 1/2 update (data cutoff Dec 1, 2025): monotherapy ORR 47%, DCR 92%, 6-mo PFS 71% (n=40); combo with gem/nab-pac ORR 58%, DCR 90%, 6-mo PFS 84% (n=40). mPFS/mOS not mature. Supports Phase 3 RASolute 303.</div>
+        <div class="news-meta">
+          <span class="tag tag-data">Data</span>
+          <span class="tag tag-1l">1L</span>
+          <a class="news-link" href="https://ir.revmed.com/news-releases/news-release-details/revolution-medicines-present-updated-phase-12-clinical-data/" target="_blank" rel="noopener">RevMed PR</a>
+          <a class="news-link" href="https://www.onclive.com/view/daraxonrasib-demonstrates-first-line-activity-with-without-chemotherapy-in-metastatic-pdac" target="_blank" rel="noopener">OncLive</a>
+          <a class="news-link" href="https://aacrjournals.org/cancerres/article/86/8_Supplement/LB337/782959/Abstract-LB337-Daraxonrasib-monotherapy-as-first" target="_blank" rel="noopener">Abstract LB337</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Apr 21<br>2026</div>
+      <div class="news-content">
+        <div class="news-title">AACR 2026 &mdash; Zoldonrasib Phase 1 update in KRAS G12D NSCLC</div>
+        <div class="news-summary">Durable responses and manageable toxicity in previously treated KRAS G12D NSCLC; supports recently granted FDA Breakthrough Therapy Designation.</div>
+        <div class="news-meta">
+          <span class="tag tag-data">Data</span>
+          <a class="news-link" href="https://ir.revmed.com/news-releases/news-release-details/revolution-medicines-present-updated-phase-1-clinical-data/" target="_blank" rel="noopener">RevMed PR</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Apr 13<br>2026</div>
+      <div class="news-content">
+        <div class="news-title">RASolute 302 (2L mPDAC) &mdash; positive Phase 3 topline</div>
+        <div class="news-summary">ITT mOS 13.2 vs 6.7 mo (HR 0.40, p&lt;0.0001). RAS G12 subgroup: ORR 35%, mPFS 8.5 mo. Any-RAS subgroup: ORR 29%, mPFS 8.1 mo. All PFS/OS endpoints final at IA1. Detailed data at ASCO Plenary; NDA targeted 2H 2026.</div>
+        <div class="news-meta">
+          <span class="tag tag-data">Data</span>
+          <span class="tag tag-2l">2L</span>
+          <span class="tag tag-catalyst">Pivotal</span>
+          <a class="news-link" href="https://ir.revmed.com/news-releases/news-release-details/daraxonrasib-demonstrates-unprecedented-overall-survival-benefit/" target="_blank" rel="noopener">RevMed PR</a>
+          <a class="news-link" href="https://www.targetedonc.com/view/daraxonrasib-shows-significant-os-benefit-in-metastatic-pancreatic-cancer" target="_blank" rel="noopener">Targeted Oncology</a>
+          <a class="news-link" href="https://cancerletter.com/clinical/20260417_2/" target="_blank" rel="noopener">Cancer Letter</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Q1<br>2026</div>
+      <div class="news-content">
+        <div class="news-title">Daraxonrasib awarded FDA Commissioner&rsquo;s National Priority Voucher</div>
+        <div class="news-summary">Selected for the pilot program designed to accelerate review of therapies aligned with U.S. national health priorities; potential 1&ndash;2 month review.</div>
+        <div class="news-meta">
+          <span class="tag tag-fda">FDA</span>
+          <a class="news-link" href="https://ir.revmed.com/news-releases/news-release-details/revolution-medicines-awarded-voucher-daraxonrasib-rmc-6236-under/" target="_blank" rel="noopener">RevMed PR</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Jan<br>2026</div>
+      <div class="news-content">
+        <div class="news-title">Zoldonrasib granted FDA Breakthrough Therapy Designation</div>
+        <div class="news-summary">First BTD for any investigational KRAS G12D-targeted drug in NSCLC; covers patients previously treated with anti-PD-1/PD-L1 + platinum chemo.</div>
+        <div class="news-meta">
+          <span class="tag tag-fda">FDA</span>
+          <a class="news-link" href="https://ir.revmed.com/news-releases/news-release-details/revolution-medicines-announces-fda-breakthrough-therapy-1/" target="_blank" rel="noopener">RevMed PR</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Q1<br>2026</div>
+      <div class="news-content">
+        <div class="news-title">Daraxonrasib BTD &amp; Orphan Drug Designation in pretreated mPDAC</div>
+        <div class="news-summary">Breakthrough Therapy + Orphan Drug status for previously treated metastatic pancreatic cancer with KRAS G12 mutations.</div>
+        <div class="news-meta">
+          <span class="tag tag-fda">FDA</span>
+          <a class="news-link" href="https://ir.revmed.com/news-releases/news-release-details/revolution-medicines-announces-fda-breakthrough-therapy" target="_blank" rel="noopener">RevMed PR</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'clinical') drawOrrChart();
+  });
+});
+
+const osCtx = document.getElementById('osChart');
+if (osCtx && window.Chart) {
+  new Chart(osCtx, {
+    type: 'bar',
+    data: {
+      labels: ['Daraxonrasib', 'Chemotherapy SOC'],
+      datasets: [{
+        label: 'Median OS (months)',
+        data: [13.2, 6.7],
+        backgroundColor: ['#1e40af', '#9ca3af'],
+        borderRadius: 6,
+        barThickness: 60
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => c.parsed.y + ' months' } } },
+      scales: {
+        y: { beginAtZero: true, title: { display: true, text: 'Median OS (months)' }, grid: { color: '#f3f4f6' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+let orrChartDrawn = false;
+function drawOrrChart() {
+  if (orrChartDrawn) return;
+  const ctx = document.getElementById('orrChart');
+  if (!ctx || !window.Chart) return;
+  orrChartDrawn = true;
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['1L Mono (Ph 1/2)', '1L +GnP (Ph 1/2)', '2L G12 mut. (Ph 3)', '2L any RAS (Ph 3)'],
+      datasets: [{
+        label: 'Confirmed ORR (%)',
+        data: [47, 58, 35, 29],
+        backgroundColor: ['#0e7490', '#0891b2', '#7c3aed', '#a855f7'],
+        borderRadius: 6, barThickness: 50
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => 'ORR: ' + c.parsed.y + '%' } } },
+      scales: {
+        y: { beginAtZero: true, max: 70, ticks: { callback: (v) => v + '%' }, title: { display: true, text: 'Confirmed ORR (RECIST v1.1)' }, grid: { color: '#f3f4f6' } },
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>
